@@ -1,5 +1,6 @@
-/* qr-card reader: cache the shell so the reader works with the network off */
-const CACHE = 'qr-card-v1';
+/* qr-card reader: keep the shell so the reader works with the network off.
+   Network first, so an update lands; the cache is the fallback when offline. */
+const CACHE = 'qr-card-v2';
 const SHELL = ['./', './index.html'];
 
 self.addEventListener('install', (e) => {
@@ -17,15 +18,14 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   e.respondWith(
-    caches.match(e.request, { ignoreSearch: true }).then((hit) =>
-      hit ||
-      fetch(e.request)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(e.request, copy));
-          return res;
-        })
-        .catch(() => caches.match('./index.html'))
-    )
+    fetch(e.request)
+      .then((res) => {
+        const copy = res.clone();
+        caches.open(CACHE).then((c) => c.put(e.request, copy));
+        return res;
+      })
+      .catch(() =>
+        caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || caches.match('./index.html'))
+      )
   );
 });
